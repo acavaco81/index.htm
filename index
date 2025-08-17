@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard de Gestão Orçamental — v2</title>
+  <style>
+    /* =============================
+       DESIGN SYSTEM / TOKENS
+    ============================== */
+    :root {
+      --brand-900: #7f1d1d; /* darker maroon */
+      --brand-700: #991b1b; /* sidebar gradient start */
+      --brand-500: #ef4444; /* accents */
+
+      --primary: #1e3a8a; /* indigo-800 */
+      --secondary: #3b82f6; /* blue-500 */
+      --accent: #f59e0b; /* amber-500 */
+
+      --success: #10b981; /* emerald-500 */
+      --danger: #ef4444; /* red-500 */
+      --warning: #f59e0b; /* amber-500 */
+
+      --bg: #f8fafc;        /* slate-50 */
+      --card: #ffffff;      /* white */
+      --ink: #0f172a;       /* slate-900 */
+      --muted: #64748b;     /* slate-500 */
+      --border: #e2e8f0;    /* slate-200 */
+      --border-strong: #cbd5e1; /* slate-300 */
+      --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.06);
+      --shadow-md: 0 4px 12px 0 rgb(0 0 0 / 0.08);
+
+      --radius: 12px;
+    }
+
+    /* =============================
+       BASE
+    ============================== */
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Inter, "Helvetica Neue", Arial, "Noto Sans", "Apple Color Emoji", "Segoe UI Emoji";
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.55;
+    }
+    a { color: inherit; }
+    button { font: inherit; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+
+    /* Focus styles for a11y */
+    :focus { outline: none; }
+    :focus-visible { outline: 3px solid var(--secondary); outline-offset: 2px; border-radius: 8px; }
+
+    /* =============================
+       LAYOUT
+    ============================== */
+    .app { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; }
+
+    aside.sidebar {
+      background: linear-gradient(180deg, var(--brand-700), var(--danger));
+      color: #fff;
+      padding: 24px 18px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      box-shadow: var(--shadow-sm);
+    }
+    .brand { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 28px; }
+    .brand h1 { font-size: 1.1rem; margin: 0; letter-spacing: .2px; }
+
+    .sidebar-toggle { display: none; }
+    header.topbar { display: none; }
+
+    nav .menu { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .nav-btn { width: 100%; text-align: left; display: flex; gap: 10px; align-items: center; background: transparent; color: rgba(255,255,255,.92); border: 1px solid transparent; padding: 10px 12px; border-radius: 10px; cursor: pointer; transition: background-color 0.2s, border-color 0.2s; }
+    .nav-btn[aria-current="page"], .nav-btn:hover { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .18); }
+
+    main { padding: 28px; }
+
+    .page-header { display: grid; gap: 6px; margin-bottom: 24px; border-bottom: 1px solid var(--border); padding-bottom: 16px; }
+    .page-header h2 { margin: 0; font-size: 1.8rem; font-weight: 700; color: #1e293b; }
+    .page-header p { margin: 0; color: var(--muted); }
+
+    .content { display: none; animation: fadeIn .35s ease; }
+    .content.active { display: block; }
+
+    /* =============================
+       COMPONENTS
+    ============================== */
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 24px; box-shadow: var(--shadow-md); }
+    .card + .card { margin-top: 24px; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px; }
+    .card-title { font-size: 1.1rem; font-weight: 700; }
+
+    .grid { display: grid; gap: 16px; }
+    .grid.auto { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 24px; }
+    .kpi { background: var(--card); border: 1px solid var(--border); border-left: 5px solid var(--secondary); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow-sm); }
+    .kpi .kpi-title { font-size: .9rem; font-weight: 500; color: var(--muted); }
+    .kpi .kpi-value { font-size: 1.9rem; font-weight: 800; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 16px; border: 1px solid transparent; border-radius: 10px; background: var(--primary); color: #fff; cursor: pointer; box-shadow: var(--shadow-sm); font-weight: 600; transition: transform 0.1s, filter 0.1s; }
+    .btn:hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .btn.secondary { background: var(--secondary); }
+    .btn.accent { background: var(--accent); }
+    .btn.ghost { background: transparent; color: var(--ink); border-color: var(--border-strong); }
+    .btn.sm { padding: 8px 12px; font-size: .85rem; }
+
+    .form { display: grid; gap: 16px; }
+    .form-row { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: end; }
+    .label { display: inline-block; font-weight: 600; font-size: .9rem; margin-bottom: 8px; }
+    .input, .select { width: 100%; padding: 12px; border: 1px solid var(--border-strong); border-radius: 10px; background: #fff; font-size: .95rem; }
+    .input[readonly] { background: #f3f4f6; cursor: not-allowed; }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
+    table { width: 100%; border-collapse: collapse; }
+    th, td { padding: 14px 16px; border-bottom: 1px solid var(--border); text-align: left; font-size: .94rem; }
+    th { background: #f8fafc; font-weight: 700; color: var(--muted); text-transform: uppercase; font-size: 0.8rem; letter-spacing: 0.5px; }
+
+    /* Tabs */
+    .tabs { border-bottom: 1px solid var(--border-strong); margin-bottom: 16px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .tab { background: transparent; border: none; padding: 10px 16px; cursor: pointer; color: var(--muted); border-bottom: 3px solid transparent; font-weight: 600; }
+    .tab[aria-selected="true"] { color: var(--primary); border-bottom-color: var(--primary); }
+
+    /* WBS levels */
+    .wbs-l1 { font-weight: 700; background-color: #f8fafc; }
+    .wbs-l2 { padding-left: 32px !important; }
+    .wbs-l3 { padding-left: 64px !important; }
+    .allocated { margin-left: 8px; color: var(--success); font-weight: 700; font-size: 0.8rem; }
+
+    /* Modal */
+    .modal-backdrop { position: fixed; inset: 0; background: rgb(0 0 0 / .5); display: none; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal-backdrop.active { display: flex; }
+    .modal { width: 100%; max-width: 640px; background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow-md); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .modal-body { padding: 20px; }
+
+    /* Responsive */
+    @media (max-width: 1024px) {
+      .app { grid-template-columns: 1fr; }
+      aside.sidebar { position: fixed; inset: 0 30% 0 0; transform: translateX(-100%); transition: transform .25s ease; height: 100vh; z-index: 40; }
+      aside.sidebar.open { transform: translateX(0); }
+      .sidebar-toggle { display: inline-flex; }
+      main { padding-top: 64px; }
+      header.topbar { position: fixed; inset: 0 0 auto 0; background: var(--card); border-bottom: 1px solid var(--border); padding: 10px 14px; z-index: 45; display: flex; align-items: center; gap: 10px; }
+    }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px) } to { opacity: 1; transform: translateY(0) } }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar" aria-label="Menu principal">
+      <div class="brand" role="banner">
+        <h1>Gestão Orçamental</h1>
+        <button class="btn ghost sm sidebar-toggle" id="closeSidebarBtn" aria-label="Fechar menu" title="Fechar menu">✕</button>
+      </div>
+      <nav aria-label="Secções">
+        <ul class="menu">
+          <li><button class="nav-btn" data-target="dashboard" aria-current="page">Dashboard Executivo</button></li>
+          <li><button class="nav-btn" data-target="projetos">Gestão de Projetos</button></li>
+          <li><button class="nav-btn" data-target="recursos">Gestão de Recursos</button></li>
+          <li><button class="nav-btn" data-target="financas">Finanças &amp; Impostos</button></li>
+          <li><button class="nav-btn" data-target="orcamentacao">Orçamentação</button></li>
+          <li><button class="nav-btn" data-target="administracao">Administração</button></li>
+        </ul>
+      </nav>
+    </aside>
+
+    <header class="topbar" aria-label="Barra superior">
+      <button class="btn ghost sm sidebar-toggle" id="openSidebarBtn" aria-controls="sidebar" aria-expanded="false" aria-label="Abrir menu">☰ Menu</button>
+      <div class="visually-hidden" aria-live="polite" id="live-region"></div>
+    </header>
+
+    <!-- MAIN -->
+    <main id="main" tabindex="-1">
+      <!-- DASHBOARD -->
+      <section class="content active" id="dashboard" aria-labelledby="h-dashboard">
+        <div class="page-header">
+          <h2 id="h-dashboard">Dashboard Executivo</h2>
+          <p>Resumo de indicadores financeiros e operacionais.</p>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi" role="status">
+            <div class="kpi-title">Projetos Ativos</div>
+            <div class="kpi-value" id="kpi-projetos">0</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-title">Margem Média</div>
+            <div class="kpi-value" id="kpi-margem">0%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-title">EBITDA (Mensal)</div>
+            <div class="kpi-value" id="kpi-ebitda" aria-live="polite">Kz 0,00</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <span class="card-title">Profit &amp; Loss (P&amp;L) Mensal</span>
+            <button class="btn sm" id="btnExportCsv" type="button">Exportar CSV</button>
+          </div>
+          <form class="form" id="plForm" aria-label="Período P&amp;L">
+            <div class="form-row">
+              <div>
+                <label class="label" for="pl-start-date">De</label>
+                <input class="input" type="date" id="pl-start-date" />
+              </div>
+              <div>
+                <label class="label" for="pl-end-date">Até</label>
+                <input class="input" type="date" id="pl-end-date" />
+              </div>
+            </div>
+          </form>
+          <div class="table-wrap" aria-live="polite">
+            <table>
+              <thead>
+                <tr>
+                  <th>Descrição</th>
+                  <th style="text-align:right">Valor (<span class="currency-symbol"></span>)</th>
+                </tr>
+              </thead>
+              <tbody id="pl-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROJETOS -->
+      <section class="content" id="projetos" aria-labelledby="h-projetos">
+        <div class="page-header">
+          <h2 id="h-projetos">Gestão de Projetos</h2>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Definição de Projeto</span></div>
+          <form class="form" id="projectForm">
+            <div class="form-row">
+              <div>
+                <label class="label" for="project-code">Código</label>
+                <input id="project-code" class="input" type="text" value="PRJ-2024-001" readonly />
+              </div>
+              <div>
+                <label class="label" for="project-name">Nome</label>
+                <input id="project-name" class="input" type="text" value="Construção Plataforma X" />
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Estrutura WBS</span></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>WBS</th>
+                  <th>Descrição</th>
+                  <th style="width:240px">Ações</th>
+                </tr>
+              </thead>
+              <tbody id="wbs-table-body"></tbody>
+            </table>
+          </div>
+          <div style="margin-top:12px">
+            <button class="btn sm" id="btnAddRootWbs" type="button">Adicionar item raiz</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Dados Financeiros do Projeto</span></div>
+          <form class="form" id="projectFinanceForm">
+            <div class="form-row">
+              <div>
+                <label class="label" for="project-revenue">Valor de Venda (Receita Orçada)</label>
+                <input id="project-revenue" class="input" type="number" inputmode="decimal" min="0" step="0.01" />
+              </div>
+              <div>
+                <label class="label" for="project-costs">Custos Totais Orçados</label>
+                <input id="project-costs" class="input" type="text" readonly />
+              </div>
+              <div>
+                <label class="label" for="project-margin">Margem Orçada (%)</label>
+                <input id="project-margin" class="input" type="text" readonly />
+              </div>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- RECURSOS -->
+      <section class="content" id="recursos" aria-labelledby="h-recursos">
+        <div class="page-header">
+          <h2 id="h-recursos">Gestão de Recursos</h2>
+          <p>Catalogação e valorização de todos os recursos.</p>
+        </div>
+
+        <div class="tabs" role="tablist" aria-label="Tipos de recursos">
+          <button class="tab" role="tab" aria-selected="true" aria-controls="tab-humanos" id="tabbtn-humanos">Recursos Humanos</button>
+          <button class="tab" role="tab" aria-selected="false" aria-controls="tab-estruturais" id="tabbtn-estruturais">Recursos Estruturais</button>
+        </div>
+
+        <div id="tab-humanos" role="tabpanel" aria-labelledby="tabbtn-humanos">
+          <div class="card">
+            <div class="card-header"><span class="card-title">Adicionar Nova Função/Cargo</span></div>
+            <form class="form" id="form-add-rh">
+              <div class="form-row">
+                <div>
+                  <label class="label" for="rh-funcao">Função</label>
+                  <input id="rh-funcao" class="input" type="text" required />
+                </div>
+                <div>
+                  <label class="label" for="rh-custo">Custo/Hora (<span class="currency-symbol"></span>)</label>
+                  <input id="rh-custo" class="input" type="number" inputmode="decimal" step="0.01" min="0" required />
+                </div>
+                <div>
+                  <button type="submit" class="btn">Adicionar</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <div id="tab-estruturais" role="tabpanel" aria-labelledby="tabbtn-estruturais" hidden>
+          <div class="card">
+            <div class="card-header"><span class="card-title">Gerir Categorias</span></div>
+            <form class="form" id="form-add-categoria">
+              <div class="form-row">
+                <div>
+                  <label class="label" for="cat-nome">Nome Categoria</label>
+                  <input id="cat-nome" class="input" type="text" required />
+                </div>
+                <div>
+                  <label class="label" for="cat-modelo-custo">Modelo de Custo</label>
+                  <select id="cat-modelo-custo" class="select">
+                    <option value="unitario">Unitário (Dia, Hora, Km)</option>
+                  </select>
+                </div>
+                <div>
+                  <button type="submit" class="btn">Adicionar Categoria</button>
+                </div>
+              </div>
+            </form>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><span class="card-title">Adicionar Recurso Estrutural</span></div>
+            <form class="form" id="form-add-re">
+              <div class="form-row">
+                <div>
+                  <label class="label" for="re-nome">Nome</label>
+                  <input id="re-nome" class="input" type="text" required />
+                </div>
+                <div>
+                  <label class="label" for="re-custo">Custo (<span class="currency-symbol"></span>)</label>
+                  <input id="re-custo" class="input" type="number" inputmode="decimal" step="0.01" min="0" required />
+                </div>
+                <div>
+                  <label class="label" for="re-unidade">Unidade</label>
+                  <select id="re-unidade" class="select">
+                    <option value="dia">Por Dia</option>
+                    <option value="hora">Por Hora</option>
+                    <option value="km">Por Km</option>
+                  </select>
+                </div>
+                <div>
+                  <button type="submit" class="btn">Adicionar</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- FINANÇAS -->
+      <section class="content" id="financas" aria-labelledby="h-financas">
+        <div class="page-header">
+          <h2 id="h-financas">Finanças &amp; Impostos</h2>
+          <p>Configure os parâmetros para o cálculo do P&amp;L.</p>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Configuração de Impostos</span></div>
+          <form class="form" id="form-add-imposto">
+            <div class="form-row">
+              <div>
+                <label class="label" for="imposto-nome">Nome do Imposto</label>
+                <input id="imposto-nome" class="input" type="text" required />
+              </div>
+              <div>
+                <label class="label" for="imposto-taxa">Taxa (%)</label>
+                <input id="imposto-taxa" class="input" type="number" inputmode="decimal" step="0.1" min="0" max="100" required />
+              </div>
+              <div>
+                <button type="submit" class="btn">Adicionar</button>
+              </div>
+            </div>
+          </form>
+          <div class="table-wrap" style="margin-top: 12px">
+            <table>
+              <thead><tr><th>Imposto</th><th>Taxa</th></tr></thead>
+              <tbody id="impostos-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">Parâmetros Financeiros (Valores Mensais)</span></div>
+          <form class="form" id="form-params-financeiros">
+            <div class="form-row">
+              <div>
+                <label class="label" for="param-juros-recebidos">Juros de Investimentos</label>
+                <input id="param-juros-recebidos" class="input" type="number" inputmode="decimal" step="0.01" min="0" />
+              </div>
+              <div>
+                <label class="label" for="param-juros-pagos">Juros de Empréstimos</label>
+                <input id="param-juros-pagos" class="input" type="number" inputmode="decimal" step="0.01" min="0" />
+              </div>
+              <div>
+                <label class="label" for="param-depreciacao">Depreciação &amp; Amortização</label>
+                <input id="param-depreciacao" class="input" type="number" inputmode="decimal" step="0.01" min="0" />
+              </div>
+            </div>
+            <button type="submit" class="btn">Salvar Parâmetros</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ORÇAMENTAÇÃO -->
+      <section class="content" id="orcamentacao" aria-labelledby="h-orcamentacao">
+        <div class="page-header">
+          <h2 id="h-orcamentacao">Orçamentação</h2>
+          <p>Comparação de orçamento vs. realizado — (placeholder para evolução).</p>
+        </div>
+        <div class="card">
+          <p style="margin:0">Em desenvolvimento: cenários, baseline e variações (Δ%).</p>
+        </div>
+      </section>
+
+      <!-- ADMINISTRAÇÃO -->
+      <section class="content" id="administracao" aria-labelledby="h-admin">
+        <div class="page-header">
+          <h2 id="h-admin">Administração</h2>
+        </div>
+        <div class="card">
+          <div class="form-row">
+            <div>
+              <label class="label" for="currency-selector">Moeda Padrão</label>
+              <select id="currency-selector" class="select">
+                <option value="AOA">Kwanza (Kz)</option>
+                <option value="USD">Dólar (USD)</option>
+              </select>
+            </div>
+            <div>
+              <label class="label" for="language-selector">Idioma</label>
+              <select id="language-selector" class="select" disabled>
+                <option>Português</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- MODAL ALOCAÇÃO -->
+  <div class="modal-backdrop" id="allocation-backdrop" role="dialog" aria-modal="true" aria-labelledby="allocation-title" hidden>
+    <div class="modal" role="document">
+      <div class="modal-header">
+        <h3 id="allocation-title">Alocar Recursos</h3>
+        <button class="btn ghost sm" id="closeModalBtn" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <form class="form" id="allocation-form">
+          <input type="hidden" id="modal-wbs-id" />
+          <div class="form-row">
+            <div>
+              <label class="label" for="modal-resource-select">Recurso</label>
+              <select id="modal-resource-select" class="select" required></select>
+            </div>
+            <div>
+              <label class="label" for="modal-quantity">Qtd</label>
+              <input id="modal-quantity" class="input" type="number" min="1" value="1" required />
+            </div>
+            <div>
+              <label class="label" for="modal-time">Tempo</label>
+              <input id="modal-time" class="input" type="number" min="0" step="0.01" required />
+            </div>
+          </div>
+          <button type="submit" class="btn">Salvar</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =====================================================
+    //  APP CORE — Encapsulado no namespace App
+    // =====================================================
+    const App = (() => {
+      const STORAGE_KEY = 'orcamento-app-v2';
+      const defaultState = {
+        currency: { code: 'AOA', symbol: 'Kz', locale: 'pt-AO' },
+        recursosHumanos: [{ id: 'rh-1', funcao: 'Engenheiro', custo: 35 }],
+        recursosEstruturais: [{ id: 're-1', nome: 'Escritório', custo: 30, unidade: 'dia' }],
+        categorias: [],
+        wbs: [{ id: 1, parentId: null, wbsCode: '1.0', description: 'Engenharia', level: 1 }],
+        alocacoes: [],
+        impostos: [{ nome: 'IRC', taxa: 25 }],
+        financials: { '2024-08': { receita: 425000, custosDiretos: 255000, custosIndiretos: 92000, jurosRecebidos: 1500, jurosPagos: 3500, depreciacao: 8000 } },
+        nextWbsId: 2,
+      };
+      let state = (() => { try { const raw = localStorage.getItem(STORAGE_KEY); return raw ? JSON.parse(raw) : structuredClone(defaultState); } catch { return structuredClone(defaultState); } })();
+      const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+
+      const nf = (value) => { try { return new Intl.NumberFormat(state.currency.locale, { style: 'currency', currency: state.currency.code, minimumFractionDigits: 2 }).format(Number(value) || 0); } catch { return `${state.currency.symbol} ${(Number(value) || 0).toFixed(2)}`; } };
+      const updateCurrencyDisplays = () => document.querySelectorAll('.currency-symbol').forEach(el => el.textContent = state.currency.symbol);
+      const setCurrency = (code) => { state.currency = code === 'USD' ? { code: 'USD', symbol: '$', locale: 'en-US' } : { code: 'AOA', symbol: 'Kz', locale: 'pt-AO' }; save(); updateCurrencyDisplays(); renderPLTable(); renderProjectFinancials(); };
+
+      function showSection(id) {
+        document.querySelectorAll('.content').forEach(s => s.classList.remove('active'));
+        document.getElementById(id)?.classList.add('active');
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.setAttribute('aria-current', btn.dataset.target === id ? 'page' : 'false'));
+        document.getElementById('main')?.focus();
+        openSidebar(false);
+      }
+      function openSidebar(open) {
+        document.getElementById('sidebar')?.classList.toggle('open', open);
+        document.getElementById('openSidebarBtn')?.setAttribute('aria-expanded', String(open));
+      }
+
+      function renderPLTable() {
+        const data = state.financials['2024-08'];
+        const custosOp = (Number(data.custosDiretos) || 0) + (Number(data.custosIndiretos) || 0);
+        const ebitda = (Number(data.receita) || 0) - custosOp;
+        const resFin = (Number(data.jurosRecebidos) || 0) - (Number(data.jurosPagos) || 0);
+        const ebt = ebitda - (Number(data.depreciacao) || 0) + resFin;
+        const taxaIrc = (state.impostos.find(i => i.nome === 'IRC')?.taxa || 0) / 100;
+        const imposto = ebt > 0 ? ebt * taxaIrc : 0;
+        const resLiq = ebt - imposto;
+        document.getElementById('pl-table-body').innerHTML = `<tr><td>(+) Receita Total</td><td style="text-align:right">${nf(data.receita)}</td></tr><tr><td>(-) Custos Operacionais</td><td style="text-align:right">-${nf(custosOp)}</td></tr><tr style="font-weight:700"><td>(=) EBITDA</td><td style="text-align:right">${nf(ebitda)}</td></tr><tr><td>(-) Depreciação & Amortização</td><td style="text-align:right">-${nf(data.depreciacao)}</td></tr><tr><td>(+/-) Resultado Financeiro</td><td style="text-align:right">${nf(resFin)}</td></tr><tr style="font-weight:700"><td>(=) Resultado Antes de Impostos (EBT)</td><td style="text-align:right">${nf(ebt)}</td></tr><tr><td>(-) Impostos (IRC @ ${(taxaIrc*100).toFixed(1)}%)</td><td style="text-align:right">-${nf(imposto)}</td></tr><tr style="font-weight:700; background:#f8fafc"><td>(=) Resultado Líquido</td><td style="text-align:right">${nf(resLiq)}</td></tr>`;
+        document.getElementById('kpi-ebitda').textContent = nf(ebitda);
+        updateCurrencyDisplays();
+      }
+
+      function exportPLtoCSV() {
+        const startDate = document.getElementById('pl-start-date').value || 'inicio';
+        const endDate = document.getElementById('pl-end-date').value || 'fim';
+        const rows = Array.from(document.getElementById('pl-table-body').rows).map(r => `"${r.cells[0].textContent}","${r.cells[1].textContent}"`);
+        const csv = `Período,${startDate} a ${endDate}\n${rows.join('\n')}`;
+        const blob = new Blob(["\ufeff" + csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `pl_${startDate}_a_${endDate}.csv`;
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+      }
+
+      function renderWBS() {
+        const body = document.getElementById('wbs-table-body');
+        body.innerHTML = '';
+        [...state.wbs].sort((a,b) => a.wbsCode.localeCompare(b.wbsCode, undefined, { numeric: true })).forEach(item => {
+          const tr = document.createElement('tr');
+          const isAllocated = state.alocacoes.some(a => a.wbsId === item.id);
+          tr.className = `wbs-l${item.level}`;
+          tr.innerHTML = `<td>${item.wbsCode}</td><td>${item.description}${isAllocated ? ' <span class="allocated" aria-label="Alocado">✓</span>' : ''}</td><td>${item.level<3?`<button class="btn sm ghost" data-action="add-child" data-id="${item.id}">Sub-item</button>`:''}<button class="btn sm secondary" data-action="allocate" data-id="${item.id}">Alocar</button><button class="btn sm ghost" data-action="edit" data-id="${item.id}">Editar</button><button class="btn sm ghost" data-action="delete" data-id="${item.id}">Remover</button></td>`;
+          body.appendChild(tr);
+        });
+        document.getElementById('kpi-projetos').textContent = new Set(state.wbs.map(w => w.wbsCode.split('.')[0])).size;
+      }
+      
+      const modal = {
+        backdrop: document.getElementById('allocation-backdrop'),
+        open(wbsId) {
+            const item = state.wbs.find(i => i.id === Number(wbsId));
+            if (!item) return;
+            document.getElementById('allocation-title').textContent = `Alocar para: ${item.wbsCode} ${item.description}`;
+            document.getElementById('modal-wbs-id').value = String(wbsId);
+            const select = document.getElementById('modal-resource-select');
+            select.innerHTML = '<option value="">Selecione...</option>';
+            const optHuman = document.createElement('optgroup'); optHuman.label = 'Humanos';
+            state.recursosHumanos.forEach(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = `${r.funcao} (${nf(r.custo)}/hora)`; optHuman.appendChild(o); });
+            const optEstr = document.createElement('optgroup'); optEstr.label = 'Estruturais';
+            state.recursosEstruturais.forEach(r => { const o = document.createElement('option'); o.value = r.id; o.textContent = `${r.nome} (${nf(r.custo)}/${r.unidade})`; optEstr.appendChild(o); });
+            select.append(optHuman, optEstr);
+            this.backdrop.hidden = false; this.backdrop.classList.add('active');
+            document.getElementById('modal-resource-select').focus();
+        },
+        close() { this.backdrop.classList.remove('active'); this.backdrop.hidden = true; }
+      };
+      
+      function renderProjectFinancials() {
+        const totalCost = state.alocacoes.reduce((sum, alloc) => {
+          const r = [...state.recursosHumanos, ...state.recursosEstruturais].find(x => x.id === alloc.resourceId);
+          return sum + ((Number(r?.custo)||0) * (Number(alloc.qty)||1) * (Number(alloc.time)||0));
+        }, 0);
+        const revenue = Number(document.getElementById('project-revenue').value) || 0;
+        const margin = revenue > 0 ? ((revenue - totalCost) / revenue) * 100 : 0;
+        document.getElementById('project-costs').value = nf(totalCost);
+        document.getElementById('project-margin').value = `${margin.toFixed(2)} %`;
+        document.getElementById('kpi-margem').textContent = `${margin.toFixed(1)}%`;
+      }
+      
+      function renderImpostosTable() {
+        const body = document.getElementById('impostos-table-body');
+        body.innerHTML = '';
+        state.impostos.forEach(imp => { const tr=document.createElement('tr'); tr.innerHTML=`<td>${imp.nome}</td><td>${(Number(imp.taxa)||0)}%</td>`; body.appendChild(tr); });
+      }
+
+      function init() {
+        // Event Listeners
+        document.querySelectorAll('.nav-btn').forEach(btn => btn.addEventListener('click', () => showSection(btn.dataset.target)));
+        document.querySelectorAll('.tab').forEach(btn => btn.addEventListener('click', () => {
+          document.querySelectorAll('.tab').forEach(t => t.setAttribute('aria-selected', 'false'));
+          btn.setAttribute('aria-selected', 'true');
+          document.querySelectorAll('[role="tabpanel"]').forEach(p => p.hidden = true);
+          document.getElementById(btn.getAttribute('aria-controls')).hidden = false;
+        }));
+        document.getElementById('btnExportCsv').addEventListener('click', exportPLtoCSV);
+        document.getElementById('wbs-table-body').addEventListener('click', e => { const btn = e.target.closest('button'); if (!btn) return; const id = Number(btn.dataset.id); switch (btn.dataset.action) { case 'add-child': const p=state.wbs.find(i=>i.id===id); const c=state.wbs.filter(i=>i.parentId===id).length; const code=`${p.wbsCode}.${c+1}`; const d=prompt(`Descrição para ${code}:`); if(d) {state.wbs.push({id:state.nextWbsId++,parentId:id,wbsCode:code,description:d,level:Math.min(3,p.level+1)});save();renderWBS();} break; case 'allocate': modal.open(id); break; case 'edit': const i=state.wbs.find(i=>i.id===id); if(i) {const n=prompt('Nova descrição:',i.description); if(n){i.description=n;save();renderWBS();}} break; case 'delete': if(confirm('Remover item?')) {state.wbs=state.wbs.filter(w=>w.id!==id);state.alocacoes=state.alocacoes.filter(a=>a.wbsId!==id);save();renderWBS();renderProjectFinancials();} break; } });
+        document.getElementById('btnAddRootWbs').addEventListener('click', () => { const c=state.wbs.filter(w=>w.level===1).length+1; const d=prompt(`Descrição para ${c}.0:`); if(d) {state.wbs.push({id:state.nextWbsId++,parentId:null,wbsCode:`${c}.0`,description:d,level:1});save();renderWBS();} });
+        document.getElementById('closeModalBtn').addEventListener('click', () => modal.close());
+        modal.backdrop.addEventListener('click', e => { if (e.target === modal.backdrop) modal.close(); });
+        document.getElementById('allocation-form').addEventListener('submit', e => { e.preventDefault(); state.alocacoes.push({ wbsId: Number(document.getElementById('modal-wbs-id').value), resourceId: document.getElementById('modal-resource-select').value, qty: Number(document.getElementById('modal-quantity').value), time: Number(document.getElementById('modal-time').value) }); save(); renderWBS(); renderProjectFinancials(); modal.close(); });
+        document.getElementById('form-add-rh').addEventListener('submit', e => { e.preventDefault(); const f=document.getElementById('rh-funcao'); const c=document.getElementById('rh-custo'); state.recursosHumanos.push({ id:`rh-${Date.now()}`, funcao: f.value, custo: Number(c.value) }); save(); alert('Recurso adicionado.'); e.target.reset(); });
+        document.getElementById('form-add-re').addEventListener('submit', e => { e.preventDefault(); const n=document.getElementById('re-nome'); const c=document.getElementById('re-custo'); const u=document.getElementById('re-unidade'); state.recursosEstruturais.push({ id:`re-${Date.now()}`, nome: n.value, custo: Number(c.value), unidade: u.value }); save(); alert('Recurso adicionado.'); e.target.reset(); });
+        document.getElementById('form-add-imposto').addEventListener('submit', e => { e.preventDefault(); const n=document.getElementById('imposto-nome'); const t=document.getElementById('imposto-taxa'); state.impostos.push({ nome: n.value, taxa: Number(t.value) }); save(); renderImpostosTable(); renderPLTable(); e.target.reset(); });
+        document.getElementById('form-params-financeiros').addEventListener('submit', e => { e.preventDefault(); const d=state.financials['2024-08']; d.jurosRecebidos=Number(document.getElementById('param-juros-recebidos').value); d.jurosPagos=Number(document.getElementById('param-juros-pagos').value); d.depreciacao=Number(document.getElementById('param-depreciacao').value); save(); renderPLTable(); alert('Parâmetros salvos!'); });
+        document.getElementById('project-revenue').addEventListener('input', renderProjectFinancials);
+        document.getElementById('currency-selector').addEventListener('change', e => setCurrency(e.target.value));
+        document.getElementById('openSidebarBtn').addEventListener('click', () => openSidebar(true));
+        document.getElementById('closeSidebarBtn').addEventListener('click', () => openSidebar(false));
+
+        // Initial Renders
+        setCurrency(state.currency.code);
+        renderPLTable();
+        renderWBS();
+        renderImpostosTable();
+        renderProjectFinancials();
+      }
+      return { init };
+    })();
+    window.addEventListener('DOMContentLoaded', App.init);
+  </script>
+</body>
+</html>
